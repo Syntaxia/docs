@@ -95,7 +95,8 @@
           {
             "group": "Developer integrations",
             "pages": [
-              "guide/mcp"
+              "guide/mcp",
+              "guide/mcp-service-accounts"
             ]
           }
         ]

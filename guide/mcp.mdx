@@ -1,36 +1,65 @@
 ---
 title: "MCP server"
-description: "Connect coding agents and chat clients to your reconciled CRM data over the Model Context Protocol."
+description: "Connect AI clients and agents to your organization's reconciled CRM data over the Model Context Protocol."
 ---
 
-Syntaxia exposes a read-only Model Context Protocol server so coding agents and chat clients can browse reconciled CRM accounts, contacts, reps, and opportunities from the org you authenticate as.
+Syntaxia has a read-only Model Context Protocol (MCP) server. An AI client that connects to it reads your organization's published data: the same companies, opportunities, territories and console readings that Syntaxia shows you. It cannot change anything.
 
 | | |
 |---|---|
 | **Endpoint** | `https://app.syntaxia.com/mcp` |
-| **Transport** | HTTP (streamable, JSON-RPC) |
-| **Tools** | [`read_profile`](#read-profile), [`list_accounts`](#list-accounts), [`search_accounts`](#search-accounts), [`read_account`](#read-account) |
+| **Transport** | Streamable HTTP (JSON-RPC) |
+| **Access** | Read-only |
+| **Tools** | [`read_profile`](#tools), [`query`](#tools), [`walk`](#tools), [`reading`](#tools), [`catalogue`](#tools), [`field_map`](#tools), [`product`](#tools), [`identity`](#tools) |
+
+## Choose how to connect
+
+There are two kinds of connection. Pick the one that matches who the connection belongs to.
+
+| | Your own connection | A service account |
+|---|---|---|
+| **Belongs to** | You | Your organization |
+| **Use it for** | Your own client: Claude, Claude Code, Cursor, VS Code | A connection everyone shares: your AI provider's organization connector, a shared agent |
+| **Authenticates with** | Your sign-in (OAuth), or a token you create | A token an admin creates |
+| **Reads with** | Your role and pillars | The account's own role and pillars |
+| **Set up by** | Any member | An owner or admin who holds the Data pillar |
+
+This page covers your own connection. For an organization connection, see [MCP service accounts](/guide/mcp-service-accounts).
 
 ## Authentication
 
-Syntaxia supports two authentication paths:
+Your own connection authenticates in one of two ways:
 
 - **OAuth 2.1** (recommended for Claude.ai web). The client registers itself, you approve consent in Syntaxia, and the access token is issued and stored automatically. Nothing to copy or paste.
-- **Bearer token** (Claude Desktop, Claude Code, Cursor, VS Code). You generate a token under **Settings → Integrations** and put it in the client's config.
+- **Bearer token** (Claude Desktop, Claude Code, Cursor, VS Code). You create a token in Syntaxia and put it in the client's config.
 
-Both paths bind the resulting token to a user-and-org pair, so the token alone determines what data Claude sees. To connect Claude to a different organization, generate a new token (or re-authorize) for that workspace.
+Both bind the connection to you in one organization. To connect a client to a different organization, create a new token (or authorize again) in that organization.
+
+### Create a token
+
+<Steps>
+  <Step title="Open the Model Context Protocol card">
+    In Syntaxia, go to **Settings** > **Integrations** and find the **Model Context Protocol** card.
+  </Step>
+  <Step title="Create the token">
+    Click **New token**. Enter a name you will recognize later, for example `Cursor, laptop`, and click **Create token**.
+  </Step>
+  <Step title="Copy it now">
+    Syntaxia shows the token one time, in a sheet marked **Shown one time**. Click **Copy** beside **Token** and put it in your client's config before you leave the page. For Claude Code, the sheet also holds the command, ready to copy.
+  </Step>
+</Steps>
 
 <Card title="Sign in to Syntaxia" icon="key" href="https://app.syntaxia.com/signin" horizontal>
-  Generate a token at **Settings → Integrations**, or initiate an OAuth flow from the Claude.ai connector dialog.
+  Create a token at **Settings** > **Integrations**, or start an OAuth flow from the Claude.ai connector dialog.
 </Card>
 
 ## Client setup
 
-Tabs are organized from easiest to most-control. The endpoint is the same for all clients: `https://app.syntaxia.com/mcp`.
+The endpoint is the same for every client: `https://app.syntaxia.com/mcp`.
 
 <Tabs>
   <Tab title="Claude.ai web">
-    Claude.ai uses OAuth 2.1 with Dynamic Client Registration. You don't need to generate or paste a token.
+    Claude.ai uses OAuth 2.1 with Dynamic Client Registration. You don't need to create or paste a token.
 
     <Steps>
       <Step title="Open the connector dialog">
@@ -49,14 +78,14 @@ Tabs are organized from easiest to most-control. The endpoint is the same for al
         Click **Add**. Claude opens a Syntaxia sign-in popup. After you sign in, the consent screen asks which organization to authorize and says where the access goes. Check that it is the app you are connecting, pick the organization, and click **Allow**.
       </Step>
       <Step title="Connected">
-        The connector status flips to **Connected** and the four MCP tools (`read_profile`, `list_accounts`, `search_accounts`, `read_account`) become available to Claude.
+        The connector status flips to **Connected** and the Syntaxia tools your pillars open become available to Claude.
       </Step>
     </Steps>
 
     To switch organizations, click **Revoke** on the connector card in Claude.ai, then re-add it and pick the other organization on the consent screen.
   </Tab>
   <Tab title="Claude Desktop">
-    Generate a token at **Settings → Integrations** in Syntaxia first. Then edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows) and add a Syntaxia entry under `mcpServers`. Replace `<your_token>` with the token you just generated.
+    [Create a token](#create-a-token) in Syntaxia first. Then edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows) and add a Syntaxia entry under `mcpServers`. Replace `<your_token>` with the token you just created.
 
     ```json
     {
@@ -78,14 +107,14 @@ Tabs are organized from easiest to most-control. The endpoint is the same for al
     Restart Claude Desktop after editing.
   </Tab>
   <Tab title="Claude Code">
-    Generate a token at **Settings → Integrations** in Syntaxia, then register Syntaxia with the Claude Code CLI. Run this once per machine, substituting `<your_token>`.
+    [Create a token](#create-a-token) in Syntaxia, then register Syntaxia with the Claude Code CLI. Run this once per machine, substituting `<your_token>`.
 
     ```bash
     claude mcp add syntaxia --transport http https://app.syntaxia.com/mcp --header "Authorization: Bearer <your_token>"
     ```
   </Tab>
   <Tab title="Cursor">
-    Generate a token at **Settings → Integrations** in Syntaxia first. Then add a `.cursor/mcp.json` file at your project root (or in `~/.cursor/mcp.json` for global use), substituting `<your_token>`.
+    [Create a token](#create-a-token) in Syntaxia first. Then add a `.cursor/mcp.json` file at your project root (or in `~/.cursor/mcp.json` for global use), substituting `<your_token>`.
 
     ```json
     {
@@ -103,7 +132,7 @@ Tabs are organized from easiest to most-control. The endpoint is the same for al
     Reload Cursor after saving.
   </Tab>
   <Tab title="VS Code">
-    Generate a token at **Settings → Integrations** in Syntaxia first. Then add a `.vscode/mcp.json` file at your workspace root. VS Code prompts for the token on first connection.
+    [Create a token](#create-a-token) in Syntaxia first. Then add a `.vscode/mcp.json` file at your workspace root. VS Code prompts for the token on first connection.
 
     ```json
     {
@@ -129,98 +158,69 @@ Tabs are organized from easiest to most-control. The endpoint is the same for al
   </Tab>
 </Tabs>
 
+## What a connection can read
+
+A connection reads with the role and [pillars](/guide/pillars) of its member: you, or the service account. A tool is offered only when those pillars open the pages it reads, so a client never reads a pillar its member does not hold.
+
+Every tool reads one organization, the one the connection was made in. The source filter you set in the app's header does not apply: a tool reads every source unless the request names one.
+
 ## Tools
 
-Always call `search_accounts` before `read_account` unless you already have a `unified_account_id` in context.
+| Tool | What it does | Offered to |
+|---|---|---|
+| `read_profile` | Says who is connected, in which organization, and with which role. | Every connection |
+| `product` | Lists the pages the connection can open and what the product does not offer. | Every connection |
+| `reading` | Reads what a console states, section by section, with a link to the page. | Every connection. It reads only the consoles the member's pillars open. |
+| `query` | Counts, sums, rates, groups, ranks and lists over companies, opportunities, records, campaigns, sellers and territory accounts. | A member with the Data, Planning or Operations pillar |
+| `walk` | Goes from one company to its accounts, people, opportunities, family, sites, territories and signals. | A member with the Data pillar |
+| `identity` | Explains why a set of records is one company. | A member with the Data pillar |
+| `catalogue` | Says what a Golden Layer field means. | A member with the Data pillar |
+| `field_map` | Shows which source columns feed which Golden Layer fields. | A member with the Data pillar |
+
+Each result carries links to the Syntaxia pages that show the same thing, so a client can send you to the source of a figure.
 
 ### read_profile
 
-Returns the authenticated user's identity, organization, and role.
+Call `read_profile` first to check a new connection. It takes no arguments.
 
-No arguments.
+<CodeGroup>
 
-```json Example response
+```json A person
 {
-  "identity_email": "user@acme.com",
+  "identity_email": "jane@acme.com",
   "name": "Jane Doe",
   "organization": { "slug": "0000001", "name": "Acme" },
   "role": "owner"
 }
 ```
 
-### list_accounts
-
-Lists active unified accounts in the authenticated organization, paginated.
-
-<ParamField body="limit" type="integer" default="20">
-  Page size (max 100).
-</ParamField>
-
-<ParamField body="offset" type="integer" default="0">
-  Row offset for pagination.
-</ParamField>
-
-<ParamField body="source_system_id" type="uuid">
-  Optional. Restrict to clusters with a member contributed by this source.
-</ParamField>
-
-```json Example response
+```json A service account
 {
-  "accounts": [
-    {
-      "unified_account_id": "8f3c...",
-      "canonical_name": "Acme Corp",
-      "canonical_domain": "acme.com",
-      "member_count": 2,
-      "contact_count": 14,
-      "opportunity_total_amount": "120000.00",
-      "updated_at": "2026-05-13T10:21:00Z"
-    }
-  ],
-  "pagination": { "limit": 20, "offset": 0, "total": 187 }
+  "service_account": true,
+  "name": "Claude Enterprise connector",
+  "organization": { "slug": "0000001", "name": "Acme" },
+  "role": "member"
 }
 ```
 
-### search_accounts
+</CodeGroup>
 
-Fuzzy-searches unified accounts by name (pg_trgm similarity).
+## Prompts
 
-<ParamField body="query" type="string" required>
-  Search query (1 to 100 characters).
-</ParamField>
+The server also offers prompts. Each one is a known path through the tools for a question teams ask often. A client that supports MCP prompts lists them by name.
 
-<ParamField body="limit" type="integer" default="10">
-  Page size (max 50).
-</ParamField>
+| Prompt | What it answers |
+|---|---|
+| `company-identity` | Why records are one company: its accounts by source, how each attached, its family, and the evidence. |
+| `data-health` | What limits your data health now: the score and its parts, conflicts, unresolved accounts and unused columns. |
+| `industry-wins` | Where opportunities are won and chased by industry, for a period. |
+| `mapping-review` | What a source's mapping review holds, field by field. |
+| `pipeline-review` | One CRM's opportunity pipeline for a period: open pipeline by stage, wins and losses, and the largest open opportunities. |
+| `source-status` | Each source's status, last load, and what waits in the processing queue. |
 
-```json Example response
-{
-  "matches": [
-    {
-      "unified_account_id": "8f3c...",
-      "canonical_name": "Acme Corp",
-      "canonical_domain": "acme.com",
-      "similarity": 0.9123
-    }
-  ],
-  "query": "acme"
-}
-```
+## End a connection
 
-### read_account
+- **Revoke it.** In **Settings** > **Integrations**, find the connection in the **Model Context Protocol** card and click **Revoke**. The client gets `401 unauthorized` on its next request.
+- **Leave or be removed.** A member who leaves an organization, or is removed from it, loses every connection to that organization at once.
 
-Returns the full reconciled payload for one unified account.
-
-<ParamField body="unified_account_id" type="uuid" required>
-  Unified account UUID, typically obtained from `search_accounts` or `list_accounts`.
-</ParamField>
-
-```json Example response
-{
-  "account": { "id": "8f3c...", "name": "Acme Corp", "domain": "acme.com", "...": "..." },
-  "contacts": [ { "...": "..." } ],
-  "reps": [ { "...": "..." } ],
-  "opportunities": [ { "...": "..." } ],
-  "relationships": { "...": "..." }
-}
-```
+A request with a missing, revoked or expired token gets HTTP `401` with the JSON-RPC error `unauthorized`.

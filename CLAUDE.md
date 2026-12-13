@@ -205,6 +205,13 @@ Data, Planning, and Operations are default names. Owners/admins holding the Data
 ### Ask SyntaxIA (chat)
 In-product assistant. Answers operational questions about CRM data. Refuses forecasting, CRM writes, cross-org comparisons, coaching. Slash commands: `/support` (report a problem, everyone), `/rename` and `/schedule` (owners/admins with Data pillar). Industry classification policy: read by anyone, changed by any member with the Data pillar, no slash command. Processing schedule default: daily 21:00 America/New_York. Frequencies: continuous, daily, weekdays, weekly.
 
+### MCP server and service accounts
+Read-only MCP server at `https://app.syntaxia.com/mcp` (Streamable HTTP, `Authorization: Bearer <token>`). Tools: `read_profile`, `query`, `walk`, `reading`, `catalogue`, `field_map`, `product`, `identity`, each offered only when the connected member's pillars open the pages it reads. Two kinds of connection:
+- **A person's own**: OAuth sign-in (Claude.ai) or a token from Settings > Integrations > Model Context Protocol > New token.
+- **A service account**: a member of the organization that is not a person. It has a name, a role and pillars, holds tokens (expiry 30 days, 90 days, 1 year or Never), and cannot sign in. An owner or admin who holds the Data pillar manages it in Settings > Integrations > Model Context Protocol > Service accounts, or Settings > Team > Service accounts. Everyone who uses its connection reads with the account's role and pillars.
+
+The app's pages call the pillars "Functions" on these forms. The docs say pillars and name the field **Functions** where a step points at it.
+
 ### Source card actions
 - **Source Management (Data pillar)**: cards carry action icons and "Add Source" is available. Requires the Data pillar.
 - **Everywhere else** (Vantages, Processing, mapping views): cards are read-only status indicators.
